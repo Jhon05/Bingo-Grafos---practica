@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1026" />
+  <title>Bingo Trivial Pursuit · Grafos y Árboles · Práctica libre</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(','\\)'], ['$', '$']],
+        displayMath: [['\\[','\\]']]
+      },
+      svg: { fontCache: 'global' },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+  <canvas id="starCanvas" aria-hidden="true"></canvas>
+
+  <aside class="always-clock" aria-label="reloj visible">
+    <span id="dateText">--</span>
+    <b id="clockText">--:--:--</b>
+  </aside>
+
+  <section id="lockScreen" class="screen lock-screen removed-lock">
+    <div class="splash-card">
+      <div class="brand-mark">◎</div>
+      <p class="eyebrow">Modo práctica libre · sin contraseña · sin bloqueos</p>
+      <h1>Bingo <span>Trivial Pursuit</span><br>Grafos & Árboles</h1>
+      <p class="lead">
+        Juego de práctica con balotas, tablero tipo Trivial Pursuit, tres figuras por completar,
+        nota dinámica y navegación libre sin contraseñas, bloqueos ni anulación.
+      </p>
+
+      <div class="access-panel practice-panel">
+        <div>
+          <h2>Práctica libre</h2>
+          <p>Ingresa sin clave, juega a tu ritmo, cambia de ventana cuando quieras y descarga el informe al final.</p>
+        </div>
+        <div class="password-row">
+          <button id="unlockBtn" class="btn primary big">Entrar a practicar</button>
+        </div>
+        <p id="lockFeedback" class="feedback-line"></p>
+      </div>
+
+      <div class="security-badges">
+        <span>🎮 práctica libre</span>
+        <span>🔓 sin contraseña</span>
+        <span>🚫 sin bloqueos</span>
+        <span>📊 nota visible</span>
+        <span>🧾 informe final</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="setupScreen" class="screen setup-screen active">
+    <main class="setup-shell">
+      <section class="setup-hero">
+        <p class="eyebrow">Configuración de práctica libre</p>
+        <h1>Un Bingo con criterios de Trivial Pursuit</h1>
+        <p class="lead">
+          Cada balota trae una pregunta de una categoría. Si respondes bien,
+          ganas el color correspondiente en una de las tres figuras. Puedes practicar sin contraseña,
+          sin pantalla completa obligatoria y sin bloqueo por cambiar de ventana.
+        </p>
+        <div class="rules-strip">
+          <span><b>60</b> balotas</span>
+          <span><b>6</b> categorías</span>
+          <span><b>3</b> figuras</span>
+          <span><b>5.0</b> nota máxima</span>
+        </div>
+      </section>
+
+      <section class="setup-grid">
+        <article class="glass-card">
+          <h2>Jugador</h2>
+          <label for="playerName">Nombre del estudiante/equipo</label>
+          <input id="playerName" value="Jugador 1" maxlength="40" />
+          <p class="note">Versión libre de práctica, de un solo jugador o equipo.</p>
+        </article>
+
+        <article class="glass-card">
+          <h2>Tiempo</h2>
+          <label for="sessionMinutes">Duración de referencia</label>
+          <select id="sessionMinutes">
+            <option value="0" selected>Libre · sin límite</option>
+            <option value="60">60 minutos</option>
+            <option value="75">75 minutos</option>
+            <option value="90">90 minutos</option>
+            <option value="5">5 minutos · prueba técnica</option>
+          </select>
+          <label for="questionSeconds">Tiempo por pregunta</label>
+          <select id="questionSeconds">
+            <option value="0" selected>Sin límite por pregunta</option>
+            <option value="30">30 segundos</option>
+            <option value="45">45 segundos</option>
+            <option value="60">60 segundos</option>
+            <option value="90">90 segundos</option>
+            <option value="120">120 segundos</option>
+          </select>
+          <p class="note">Para practicar puedes dejar las preguntas sin límite o activar un tiempo de reto.</p>
+        </article>
+
+        <article class="glass-card wide">
+          <h2>Categorías tipo Trivial Pursuit</h2>
+          <div id="categoryPreview" class="category-preview"></div>
+        </article>
+
+        <article class="glass-card wide">
+          <h2>Indicaciones</h2>
+          <ol class="instructions">
+            <li>Entra directamente al juego, sin clave y sin pantalla completa obligatoria.</li>
+            <li>El estudiante saca una balota y responde la tarjeta.</li>
+            <li>Un acierto llena una cuña del color correspondiente en la figura asignada.</li>
+            <li>Una respuesta incorrecta registra la balota, pero no llena la figura.</li>
+            <li>La nota se actualiza todo el tiempo: <b>2 × aciertos/preguntas + figuras completadas</b>.</li>
+            <li>Puedes cambiar de pestaña, usar menú contextual o salir de pantalla sin que la partida se bloquee.</li>
+          </ol>
+        </article>
+      </section>
+
+      <div class="setup-actions">
+        <button id="startBtn" class="btn primary big">Iniciar práctica libre</button>
+        <button id="backLockBtn" class="btn ghost">Volver a configuración</button>
+      </div>
+    </main>
+  </section>
+
+  <main id="gameScreen" class="screen game-screen">
+    <header class="game-topbar">
+      <div class="top-title">
+        <div class="mini-logo">BT</div>
+        <div>
+          <p>Bingo Trivial Pursuit</p>
+          <h1>Grafos & Árboles</h1>
+        </div>
+      </div>
+      <div class="top-stats">
+        <div><span>Nota actual</span><b id="liveGrade">0.00</b></div>
+        <div><span>Aciertos</span><b id="correctText">0</b></div>
+        <div><span>Preguntas</span><b id="answeredText">0</b></div>
+        <div><span>Modo</span><b id="warningsText">Libre</b></div>
+      </div>
+      <div class="top-actions">
+        <button id="fullscreenBtn" class="btn ghost compact">Pantalla completa</button>
+        <button id="menuBtn" class="btn ghost compact">Volver al menú</button>
+        <button id="replayBtn" class="btn ghost compact">Volver a jugar</button>
+        <button id="drawBtn" class="btn primary">Sacar balota</button>
+        <button id="finishBtn" class="btn danger">Finalizar partida</button>
+      </div>
+    </header>
+
+    <section class="game-dashboard">
+      <article class="time-card">
+        <span>Tiempo jugado</span>
+        <b id="elapsedText">00:00</b>
+        <i><em id="elapsedBar"></em></i>
+      </article>
+      <article class="time-card">
+        <span>Pregunta</span>
+        <b id="questionTimerText">--</b>
+        <i><em id="questionBar"></em></i>
+      </article>
+      <article class="time-card">
+        <span>Balotas</span>
+        <b id="ballCountText">0/60</b>
+        <i><em id="ballsBar"></em></i>
+      </article>
+      <article class="time-card">
+        <span>Figuras</span>
+        <b id="figuresText">0/3</b>
+        <i><em id="figuresBar"></em></i>
+      </article>
+    </section>
+
+    <section class="game-layout">
+      <section class="board-zone glass-card">
+        <div class="board-head">
+          <div>
+            <p class="eyebrow">Tablero central</p>
+            <h2>Balotera tipo Trivial</h2>
+          </div>
+          <div id="currentBall" class="current-ball">--</div>
+        </div>
+
+        <div class="trivial-stage">
+          <div class="main-balotera">
+            <div id="boardLotteryStage" class="lottery-stage board-lottery-stage" aria-live="polite">
+              <div id="drawMachineBoard" class="draw-machine board-draw-machine">
+                <span class="mix-ball b1">?</span>
+                <span class="mix-ball b2">?</span>
+                <span class="mix-ball b3">?</span>
+                <span class="mix-ball b4">?</span>
+                <span class="mix-ball b5">?</span>
+                <span class="mix-ball b6">?</span>
+                <div class="machine-window"></div>
+                <div class="machine-base"></div>
+              </div>
+              <div class="release-track board-release-track">
+                <div class="track-line"></div>
+                <div id="flyingBallBoard" class="flying-ball">?</div>
+                <div id="drawnBallBadgeBoard" class="drawn-ball-badge hidden">--</div>
+              </div>
+            </div>
+            <div class="board-draw-status">
+              <span id="wheelBall" class="board-status-pill">Balotera lista</span>
+              <h3 id="wheelCategory">Presiona “Sacar balota”, observa la balotera y luego responde la pregunta.</h3>
+              <p id="boardAnimText" class="draw-anim-text">La balota se mostrará con su letra y número antes de abrir la pregunta. Las expresiones matemáticas de las preguntas se renderizan con <b>LaTeX + MathJax</b>.</p>
+            </div>
+          </div>
+          <div id="categoryLegend" class="category-legend"></div>
+        </div>
+
+        <div class="controls-row">
+          <button id="pauseQuestionBtn" class="btn ghost small" disabled>Pausar pregunta</button>
+          <button id="resumeQuestionBtn" class="btn ghost small" disabled>Reanudar</button>
+          <button id="stopQuestionBtn" class="btn danger small" disabled>Detener tiempo</button>
+        </div>
+      </section>
+
+      <aside class="progress-zone">
+        <article class="glass-card figures-card">
+          <h2>Figuras por completar</h2>
+          <p class="note">Cada figura necesita las seis categorías de la rueda.</p>
+          <div id="figuresPanel" class="figures-panel"></div>
+        </article>
+
+        <article class="glass-card balotario-card">
+          <h2>Balotario</h2>
+          <div id="ballRail" class="ball-rail"></div>
+        </article>
+      </aside>
+    </section>
+
+    <section class="glass-card log-card">
+      <h2>Registro de jugadas</h2>
+      <div id="gameLog" class="game-log">Aún no se ha sacado ninguna balota.</div>
+    </section>
+  </main>
+
+  <main id="reportScreen" class="screen report-screen">
+    <div class="report-actions no-print">
+      <button id="printBtn" class="btn primary">Descargar PDF</button>
+      <button id="csvBtn" class="btn ghost">Descargar CSV</button>
+      <button id="menuReportBtn" class="btn ghost">Volver al menú</button>
+      <button id="resetBtn" class="btn danger">Volver a jugar</button>
+    </div>
+    <div id="reportContent" class="report-content"></div>
+  </main>
+
+
+  <div id="drawAnimationModal" class="draw-modal hidden" role="dialog" aria-modal="true" aria-live="polite">
+    <div class="draw-card">
+      <p class="eyebrow">Balotera activa</p>
+      <h2 id="drawAnimTitle">Girando las balotas...</h2>
+      <p id="drawAnimText" class="draw-anim-text">Observa primero el movimiento de la balota. La pregunta aparecerá después del sorteo.</p>
+
+      <div class="lottery-stage" aria-hidden="true">
+        <div id="drawMachine" class="draw-machine">
+          <span class="mix-ball b1">?</span>
+          <span class="mix-ball b2">?</span>
+          <span class="mix-ball b3">?</span>
+          <span class="mix-ball b4">?</span>
+          <span class="mix-ball b5">?</span>
+          <span class="mix-ball b6">?</span>
+          <div class="machine-window"></div>
+          <div class="machine-base"></div>
+        </div>
+        <div class="release-track">
+          <div class="track-line"></div>
+          <div id="flyingBall" class="flying-ball">?</div>
+          <div id="drawnBallBadge" class="drawn-ball-badge hidden">--</div>
+        </div>
+      </div>
+
+      <div id="drawAnimCategory" class="draw-anim-category">Preparando balota...</div>
+    </div>
+  </div>
+
+  <div id="questionModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="question-card">
+      <div class="q-head">
+        <div>
+          <p id="qCategory" class="category-pill">Categoría</p>
+          <h2 id="qTitle">Pregunta</h2>
+        </div>
+        <div class="question-head-side">
+          <div class="timer-box">
+            <span>Tiempo</span>
+            <b id="modalTimer">--</b>
+          </div>
+          <div class="modal-ballotera-card">
+            <div id="modalBalotera" class="modal-ballotera">
+              <div class="modal-ballotera-machine">
+                <span class="mini-mix-ball mb1">?</span>
+                <span class="mini-mix-ball mb2">?</span>
+                <span class="mini-mix-ball mb3">?</span>
+                <span class="mini-mix-ball mb4">?</span>
+                <div class="modal-ball-core"></div>
+              </div>
+              <div id="modalBallBadge" class="modal-ball-badge">--</div>
+            </div>
+            <small>Balota actual</small>
+          </div>
+        </div>
+      </div>
+      <div class="question-book">
+        <div id="qPrompt" class="q-prompt"></div>
+        <div id="diagramWrap" class="diagram-wrap hidden"></div>
+        <div class="hint-toolbar">
+          <button id="hintBtn" class="btn ghost">Ver pista</button>
+          <span class="hint-label">Pista conceptual antes de responder</span>
+        </div>
+        <div id="qHint" class="q-hint hidden"></div>
+        <div id="qOptions" class="q-options"></div>
+        <div id="qFeedback" class="q-feedback hidden"></div>
+      </div>
+      <div class="q-actions">
+        <button id="modalPauseBtn" class="btn ghost">Pausar</button>
+        <button id="modalResumeBtn" class="btn ghost" disabled>Reanudar</button>
+        <button id="modalStopBtn" class="btn ghost">Detener tiempo</button>
+        <button id="continueBtn" class="btn primary hidden">Continuar</button>
+        <button id="modalFinishBtn" class="btn danger">Finalizar partida</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="figureModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="win-card">
+      <div class="spark">✦ ✧ ✦</div>
+      <h2>¡Figura completada!</h2>
+      <p id="figureMessage"></p>
+      <button id="closeFigureBtn" class="btn primary">Continuar</button>
+    </div>
+  </div>
+
+  <div id="securityModal" class="modal security-modal hidden" role="dialog" aria-modal="true">
+    <div class="security-card">
+      <div class="lock-icon">🔓</div>
+      <h2 id="securityTitle">Modo práctica libre</h2>
+      <p id="securityMessage">No hay bloqueos ni contraseñas en esta versión.</p>
+      <p class="security-note">Puedes continuar jugando sin restricciones.</p>
+      <p class="warning-counter">Modo: <b id="modalWarnings">Libre</b></p>
+      <div class="password-row hidden">
+        <input id="securityPassword" type="password" autocomplete="off" aria-label="sin uso" />
+        <button id="securityUnlockBtn" class="btn primary">Continuar</button>
+      </div>
+      <p id="securityFeedback" class="feedback-line"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
